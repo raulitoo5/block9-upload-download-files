@@ -2,6 +2,8 @@ package org.example.block9uploaddownloadfiles.Controller;
 
 import jakarta.servlet.ServletRequest;
 import org.apache.commons.io.FilenameUtils;
+import org.apache.coyote.BadRequestException;
+import org.example.block9uploaddownloadfiles.Configuration.StorageProperties;
 import org.example.block9uploaddownloadfiles.Dto.Input.CreateFileDto;
 import org.example.block9uploaddownloadfiles.Dto.Output.FileDto;
 import org.example.block9uploaddownloadfiles.Entity.File;
@@ -9,7 +11,9 @@ import org.example.block9uploaddownloadfiles.Mapper.FileMapper;
 import org.example.block9uploaddownloadfiles.Service.FileService;
 import org.example.block9uploaddownloadfiles.Service.FileServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.FileSystemResource;
+import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,8 +21,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Optional;
 
 @RestController
@@ -29,6 +31,8 @@ public class FileController {
     private FileServiceImpl fileServiceImpl;
     @Autowired
     private FileMapper fileMapper;
+    @Autowired
+    private StorageProperties storageProperties;
 
     // CHECKED. It works correctly
     @PostMapping(
@@ -40,47 +44,28 @@ public class FileController {
             @RequestParam("category")  String category,
             @RequestParam("type") String type) throws IOException {
 
+        // Aquí tengo una duda, en el controaldor se puede hacer esto?? O directamente le paso al servicio
+        // por parametro todas las cosas
         CreateFileDto createFileDto1 = CreateFileDto.builder().build();
         createFileDto1.setCategory(category);
         createFileDto1.setFile(createFile);
 
-        System.out.println("llega al controlador");
         File file = fileServiceImpl.save(createFileDto1, type);
         return ResponseEntity.ok(file);
     }
 
-
+    // CHECKED. It works correctly
     @GetMapping("/{id}")
-    public ResponseEntity<byte[]> getFileById(@PathVariable int id) throws IOException {
-        Optional<File> fileOptional = fileServiceImpl.getFileById(id);
-        if(fileOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        File file = fileOptional.get();
-        Path filePath = fileServiceImpl.getFilePath(file.getFilename());
-        byte[] fileContent = Files.readAllBytes(filePath);
-
-        String mimeType = Files.probeContentType(filePath);
-        if(mimeType == null) {
-            mimeType = "application/octet-stream";
-        }
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file.getFilename() + "\"")
-                .contentType(MediaType.parseMediaType(mimeType))
-                .body(fileContent);
+    public ResponseEntity<File> getFileById(@PathVariable int id) throws IOException {
+        Optional<File> file = fileServiceImpl.getFileById(id);
+        return ResponseEntity.ok(file.get());
     }
 
-
+    //CHECKED. It works correctly
     @GetMapping("/name/{name}")
-    public ResponseEntity<FileSystemResource> getFileByName(@PathVariable String name) {
+    public ResponseEntity<File> getFileByName(@PathVariable String name) throws BadRequestException {
         Optional<File> file = fileServiceImpl.getFileByName(name);
-        Path filePath = fileServiceImpl.getFilePath(file.get().getFilename());
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .body(new FileSystemResource(filePath));
+        return ResponseEntity.ok(file.get());
     }
 
     // CHECKED. It works correctly

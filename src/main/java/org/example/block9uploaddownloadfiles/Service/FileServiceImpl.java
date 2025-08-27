@@ -1,16 +1,13 @@
 package org.example.block9uploaddownloadfiles.Service;
 
 import org.apache.commons.io.FilenameUtils;
+import org.apache.coyote.BadRequestException;
 import org.example.block9uploaddownloadfiles.Configuration.StorageProperties;
 import org.example.block9uploaddownloadfiles.Dto.Input.CreateFileDto;
-import org.example.block9uploaddownloadfiles.Dto.Input.UpdateFileDto;
-import org.example.block9uploaddownloadfiles.Dto.Output.FileDto;
 import org.example.block9uploaddownloadfiles.Entity.File;
 import org.example.block9uploaddownloadfiles.Repository.FileRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,23 +20,20 @@ import java.util.Optional;
 @Service
 public class FileServiceImpl implements FileService {
 
-    @Autowired
     private FileRepository fileRepository;
-
-    // EXPLICAR PORQUE PONGO ESTO
+    private StorageProperties storageProperties;
     private Path filePath;
 
     public FileServiceImpl(FileRepository fileRepository, StorageProperties storageProperties) {
         this.fileRepository = fileRepository;
-
-        // EXPLICAR ESTA FUNCIÓN
+        this.storageProperties = storageProperties;
+        // Paths.get builds a Path object (system route) from the string given as argument
         this.filePath = Paths.get(storageProperties.getLocation());
 
         try {
-            // EXPLICAR DE DONDE SALE FILES
+            // Files is a utilitary class from java.nio.file with static methods to IO (create directories, copy etc)
             Files.createDirectories(this.filePath);
-
-            // explicar IOEXCEPTION
+            // IOException is lanzado when there are problems of IO (permissions, full disk, invalid path, etc)
         } catch (IOException e){
             throw new RuntimeException ("Error al crear el directorio de la fichero");
         }
@@ -47,13 +41,11 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public File save(CreateFileDto createFileDto, String type) throws IOException {
-        System.out.println("llega al servicio");
         String extension = FilenameUtils.getExtension(createFileDto.getFile().getOriginalFilename());
         if(!extension.equalsIgnoreCase(type)){
             return null;
         }
 
-        // Que hace esto
         String fileName = StringUtils.cleanPath(createFileDto.getFile().getOriginalFilename());
         Path destination = filePath.resolve(fileName);
         Files.copy(createFileDto.getFile().getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
@@ -67,24 +59,39 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
-    public File modifyFile(UpdateFileDto updateFileDto) {
-        return null;
+    public Optional<File> getFileById(int id) throws BadRequestException{
+        Optional<File> file = fileRepository.findById(id);
+
+        // Directory where the retrieved file will be copied
+        String DownloadPath = "C:\\Users\\EM2025008013\\Downloads";
+
+        // Path including the file name
+        DownloadPath = DownloadPath + "/" + file.get().getFilename();
+
+        // Path where the retrieved file is stored in the system
+        String downFile = storageProperties.getLocation() + "/" + file.get().getFilename();
+        try{
+            Files.copy(Path.of(downFile), Path.of(DownloadPath), StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            throw new BadRequestException(e.getMessage());
+        }
+        return file;
     }
 
     @Override
-    public Optional<File> getFileById(int id) {
-        return fileRepository.findById(id);
-    }
+    public Optional<File> getFileByName(String name) throws BadRequestException{
 
-    @Override
-    public Optional<File> getFileByName(String name) {
-        return fileRepository.findByFilename(name);
-    }
+        Optional<File> file = fileRepository.findFirstByFilename(name);
+        String DownloadPath = "C:\\Users\\EM2025008013\\Downloads";
+        DownloadPath = DownloadPath + "/" + file.get().getFilename();
 
-    // pARA QUE SIRVE ESTE METODO Y QUE HACE RESOLVE
-    @Override
-    public Path getFilePath(String filename) {
-        return filePath.resolve(filename);
+        String downFile = storageProperties.getLocation() + "/" + file.get().getFilename();
+        try{
+            Files.copy(Path.of(downFile), Path.of(DownloadPath), StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            throw new BadRequestException(e.getMessage());
+        }
+        return file;
     }
 
     public void setDirectory(String directory) throws IOException {
