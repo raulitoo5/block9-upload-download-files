@@ -17,5 +17,4 @@ public interface FileService {
     Optional<File> getFileByName(String name);
     Path getFilePath (String filename);
     void setDirectory(String directory) throws IOException;
-    Path getDirectory();
 }

@@ -90,10 +90,4 @@ public class FileController {
 
         return ResponseEntity.ok().build();
     }
-
-    @GetMapping("/getPath")
-    public ResponseEntity<Path> getDirectory() {
-        Path path = fileServiceImpl.getDirectory();
-        return ResponseEntity.ok(path);
-    }
 }

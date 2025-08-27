@@ -99,9 +99,4 @@ public class FileServiceImpl implements FileService {
         Files.createDirectories(newPath);
         this.filePath = newPath;
     }
-
-    @Override
-    public Path getDirectory() {
-        return filePath;
-    }
 }
