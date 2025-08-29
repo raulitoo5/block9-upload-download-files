@@ -39,7 +39,7 @@ public class FileController {
             path = "/upload",
             consumes = {MediaType.MULTIPART_FORM_DATA_VALUE}
     )
-    public ResponseEntity<File> saveFile(
+    public ResponseEntity<FileDto> saveFile(
             @RequestParam("file") MultipartFile createFile,
             @RequestParam("category")  String category,
             @RequestParam("type") String type) throws IOException {
@@ -50,22 +50,22 @@ public class FileController {
         createFileDto1.setCategory(category);
         createFileDto1.setFile(createFile);
 
-        File file = fileServiceImpl.save(createFileDto1, type);
-        return ResponseEntity.ok(file);
+        FileDto fileDto = fileServiceImpl.save(createFileDto1, type);
+        return ResponseEntity.ok(fileDto);
     }
 
     // CHECKED. It works correctly
     @GetMapping("/{id}")
-    public ResponseEntity<File> getFileById(@PathVariable int id) throws IOException {
-        Optional<File> file = fileServiceImpl.getFileById(id);
-        return ResponseEntity.ok(file.get());
+    public ResponseEntity<FileDto> getFileById(@PathVariable int id) throws IOException {
+        Optional<FileDto> fileDto = fileServiceImpl.getFileById(id);
+        return ResponseEntity.ok(fileDto.get());
     }
 
     //CHECKED. It works correctly
     @GetMapping("/name/{name}")
-    public ResponseEntity<File> getFileByName(@PathVariable String name) throws BadRequestException {
-        Optional<File> file = fileServiceImpl.getFileByName(name);
-        return ResponseEntity.ok(file.get());
+    public ResponseEntity<FileDto> getFileByName(@PathVariable String name) throws BadRequestException {
+        Optional<FileDto> fileDto = fileServiceImpl.getFileByName(name);
+        return ResponseEntity.ok(fileDto.get());
     }
 
     // CHECKED. It works correctly

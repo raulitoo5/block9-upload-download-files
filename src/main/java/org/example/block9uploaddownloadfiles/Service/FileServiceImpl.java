@@ -4,7 +4,9 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.coyote.BadRequestException;
 import org.example.block9uploaddownloadfiles.Configuration.StorageProperties;
 import org.example.block9uploaddownloadfiles.Dto.Input.CreateFileDto;
+import org.example.block9uploaddownloadfiles.Dto.Output.FileDto;
 import org.example.block9uploaddownloadfiles.Entity.File;
+import org.example.block9uploaddownloadfiles.Mapper.FileMapper;
 import org.example.block9uploaddownloadfiles.Repository.FileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -23,8 +25,10 @@ public class FileServiceImpl implements FileService {
     private FileRepository fileRepository;
     private StorageProperties storageProperties;
     private Path filePath;
+    private final FileMapper fileMapper;
 
-    public FileServiceImpl(FileRepository fileRepository, StorageProperties storageProperties) {
+    public FileServiceImpl(FileRepository fileRepository, StorageProperties storageProperties,
+                           FileMapper fileMapper) {
         this.fileRepository = fileRepository;
         this.storageProperties = storageProperties;
         // Paths.get builds a Path object (system route) from the string given as argument
@@ -37,10 +41,11 @@ public class FileServiceImpl implements FileService {
         } catch (IOException e){
             throw new RuntimeException ("Error al crear el directorio de la fichero");
         }
+        this.fileMapper = fileMapper;
     }
 
     @Override
-    public File save(CreateFileDto createFileDto, String type) throws IOException {
+    public FileDto save(CreateFileDto createFileDto, String type) throws IOException {
         String extension = FilenameUtils.getExtension(createFileDto.getFile().getOriginalFilename());
         if(!extension.equalsIgnoreCase(type)){
             return null;
@@ -55,11 +60,13 @@ public class FileServiceImpl implements FileService {
         file.setUploadDate(new Date());
         file.setFilename(fileName);
 
-        return fileRepository.save(file);
+        fileRepository.save(file);
+        FileDto fileDto = fileMapper.toFileDto(file);
+        return fileDto;
     }
 
     @Override
-    public Optional<File> getFileById(int id) throws BadRequestException{
+    public Optional<FileDto> getFileById(int id) throws BadRequestException{
         Optional<File> file = fileRepository.findById(id);
 
         // Directory where the retrieved file will be copied
@@ -75,11 +82,13 @@ public class FileServiceImpl implements FileService {
         } catch (Exception e) {
             throw new BadRequestException(e.getMessage());
         }
-        return file;
+
+        FileDto fileDto = fileMapper.toFileDto(file.get());
+        return Optional.of(fileDto);
     }
 
     @Override
-    public Optional<File> getFileByName(String name) throws BadRequestException{
+    public Optional<FileDto> getFileByName(String name) throws BadRequestException{
 
         Optional<File> file = fileRepository.findFirstByFilename(name);
         String DownloadPath = "C:\\Users\\EM2025008013\\Downloads";
@@ -91,7 +100,8 @@ public class FileServiceImpl implements FileService {
         } catch (Exception e) {
             throw new BadRequestException(e.getMessage());
         }
-        return file;
+        FileDto fileDto = fileMapper.toFileDto(file.get());
+        return Optional.of(fileDto);
     }
 
     public void setDirectory(String directory) throws IOException {
